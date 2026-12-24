@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-final class EdgeKeys: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class GlideRow: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let state = AppState()
     private let popover = NSPopover()
     private var editorWindow: NSWindow?
@@ -9,7 +9,7 @@ final class EdgeKeys: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     static func main() {
         let app = NSApplication.shared
-        let delegate = EdgeKeys()
+        let delegate = GlideRow()
         app.setActivationPolicy(.accessory)
         app.delegate = delegate
         withExtendedLifetime(delegate) { app.run() }
@@ -19,9 +19,9 @@ final class EdgeKeys: NSObject, NSApplicationDelegate, NSWindowDelegate {
         makeMenu()
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "EdgeKeys")
-                ?? NSImage(systemSymbolName: "command", accessibilityDescription: "EdgeKeys")
-            button.toolTip = "EdgeKeys"
+            button.image = NSImage(systemSymbolName: "rectangle.split.3x1", accessibilityDescription: "GlideRow")
+                ?? NSImage(systemSymbolName: "command", accessibilityDescription: "GlideRow")
+            button.toolTip = "GlideRow"
             button.target = self
             button.action = #selector(toggle)
         }
@@ -83,7 +83,7 @@ final class EdgeKeys: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let controller = NSHostingController(rootView: view)
         let window = NSWindow(contentViewController: controller)
-        window.title = "EdgeKeys — Edit buttons"
+        window.title = "GlideRow — Edit buttons"
         window.styleMask = [.titled, .closable]
         window.isReleasedWhenClosed = false
         window.setContentSize(controller.view.fittingSize)
@@ -126,11 +126,11 @@ final class EdgeKeys: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // Accessory applications do not get an Edit menu from a storyboard.
     private func makeMenu() {
         let bar = NSMenu()
-        let appMenu = NSMenu(title: "EdgeKeys")
-        bar.addItem(withTitle: "EdgeKeys", action: nil, keyEquivalent: "").submenu = appMenu
+        let appMenu = NSMenu(title: "GlideRow")
+        bar.addItem(withTitle: "GlideRow", action: nil, keyEquivalent: "").submenu = appMenu
         appMenu.addItem(withTitle: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit EdgeKeys", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit GlideRow", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let edit = NSMenu(title: "Edit")
         bar.addItem(withTitle: "Edit", action: nil, keyEquivalent: "").submenu = edit
         for (title, action, key) in [("Undo", "undo:", "z"), ("Redo", "redo:", "Z"),

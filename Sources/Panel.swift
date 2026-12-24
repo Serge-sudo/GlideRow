@@ -14,12 +14,12 @@ struct PadPanel: View {
         case .permission:
             if state.access.location != .installed { return state.moveHint }
             if state.checkedManually {
-                return "Still waiting. If EdgeKeys is already on, remove its old entry and use + to add the copy shown in Finder. Then reopen EdgeKeys."
+                return "Still waiting. If GlideRow is already on, remove its old entry and use + to add the copy shown in Finder. Then reopen GlideRow."
             }
-            return "Turn on EdgeKeys in Privacy & Security → \(GestureAccess.paneName()). EdgeKeys checks again automatically."
+            return "Turn on GlideRow in Privacy & Security → \(GestureAccess.paneName()). GlideRow checks again automatically."
         case .connecting: return "Access granted. Connecting the pointer filter…"
         case .unavailable: return "The built-in trackpad could not be opened. Check that your MacBook is awake and its lid is open."
-        case .disconnected: return "Access was granted, but the pointer filter didn’t start. Try again, or quit and reopen EdgeKeys."
+        case .disconnected: return "Access was granted, but the pointer filter didn’t start. Try again, or quit and reopen GlideRow."
         case .ready: return nil
         }
     }
@@ -33,7 +33,7 @@ struct PadPanel: View {
                     .frame(width: 38, height: 38)
                     .background(.indigo.gradient, in: RoundedRectangle(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("EdgeKeys").font(.system(size: 17, weight: .semibold))
+                    Text("GlideRow").font(.system(size: 17, weight: .semibold))
                     HStack(spacing: 5) {
                         Circle().fill(active ? Color.green : Color.secondary).frame(width: 6, height: 6)
                         Text(state.status.rawValue).font(.caption).foregroundStyle(.secondary)
@@ -110,7 +110,7 @@ struct PadPanel: View {
                 Button(updates.checking ? "Checking…" : "Check for Updates…") { updates.check() }
                     .buttonStyle(.link)
                     .disabled(updates.checking)
-                    .help("Check GitHub for a newer version of EdgeKeys")
+                    .help("Check GitHub for a newer version of GlideRow")
                 Spacer()
                 Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.plain).keyboardShortcut("q")
             }

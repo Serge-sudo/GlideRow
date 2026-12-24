@@ -64,7 +64,7 @@ extension AppState {
         let reason = access.location == .temporary
             ? "macOS opened a temporary copy."
             : "This copy is in Downloads."
-        return reason + " Quit EdgeKeys, drag it to Applications in Finder, then open it there before granting access."
+        return reason + " Quit GlideRow, drag it to Applications in Finder, then open it there before granting access."
     }
 
     func revealCopy() {

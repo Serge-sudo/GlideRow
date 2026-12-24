@@ -133,9 +133,9 @@ struct GestureAccessTests {
 
     static func installationAndPane() {
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
-        precondition(GestureAccess.Location(bundle: downloads.appendingPathComponent("EdgeKeys.app")) == .downloads)
-        precondition(GestureAccess.Location(bundle: URL(fileURLWithPath: "/tmp/AppTranslocation/id/d/EdgeKeys.app")) == .temporary)
-        precondition(GestureAccess.Location(bundle: URL(fileURLWithPath: "/Applications/EdgeKeys.app")) == .installed)
+        precondition(GestureAccess.Location(bundle: downloads.appendingPathComponent("GlideRow.app")) == .downloads)
+        precondition(GestureAccess.Location(bundle: URL(fileURLWithPath: "/tmp/AppTranslocation/id/d/GlideRow.app")) == .temporary)
+        precondition(GestureAccess.Location(bundle: URL(fileURLWithPath: "/Applications/GlideRow.app")) == .installed)
         for location: GestureAccess.Location in [.downloads, .temporary] {
             let mac = FakeMac()
             let app = mac.launch(location)

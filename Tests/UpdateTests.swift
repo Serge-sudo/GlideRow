@@ -4,9 +4,11 @@ import Foundation
 // update dialogs or filesystem changes are needed to run these tests.
 @main
 struct UpdateTests {
-    static let page = "https://github.com/Serge-sudo/EdgeKeys/releases"
-    static let archive = "EdgeKeys-macOS-arm64.zip"
-    static let api = URL(string: "https://api.github.com/repos/Serge-sudo/EdgeKeys/releases/latest")!
+    static let page = "https://github.com/Serge-sudo/GlideRow/releases"
+    static let archive = "GlideRow-macOS-arm64.zip"
+    static let api = URL(string: "https://api.github.com/repos/Serge-sudo/GlideRow/releases/latest")!
+
+    static let previousAPI = URL(string: "https://api.github.com/repos/Serge-sudo/EdgeKeys/releases/latest")!
 
     static func release(tag: String = "v2.10.0", asset: String = archive,
                         url: String? = nil, state: String = "uploaded",
@@ -23,7 +25,11 @@ struct UpdateTests {
     static func check(_ data: Data, installed: String = "2.9", status: Int = 200,
                       endpoint: URL = api) async throws -> ReleaseFeed.Result {
         try await ReleaseFeed.check(installed: installed) { request in
-            precondition(request.url == api && request.value(forHTTPHeaderField: "Authorization") == nil)
+            precondition(request.value(forHTTPHeaderField: "Authorization") == nil)
+            if status == 404 && request.url == previousAPI {
+                return (data, HTTPURLResponse(url: previousAPI, statusCode: 404, httpVersion: nil, headerFields: nil)!)
+            }
+            precondition(request.url == api && request.value(forHTTPHeaderField: "User-Agent") == "GlideRow")
             let response = HTTPURLResponse(url: endpoint, statusCode: status, httpVersion: nil, headerFields: nil)!
             return (data, response)
         }
@@ -44,6 +50,19 @@ struct UpdateTests {
         let notes = URL(string: "\(page)/tag/v2.10.0")!
         let download = URL(string: "\(page)/download/v2.10.0/\(archive)")!
         precondition(result == .available(version: "2.10.0", page: notes, download: download))
+        let previous = "https://github.com/Serge-sudo/EdgeKeys/releases"
+        let oldURL = URL(string: "\(previous)/download/v2.10.0/\(archive)")!
+        let oldNotes = URL(string: "\(previous)/tag/v2.10.0")!
+        var requested = [URL]()
+        let transition = try await ReleaseFeed.check(installed: "2.2.0") { request in
+            let url = request.url!
+            requested.append(url)
+            let status = url == api ? 404 : 200
+            return (try release(url: oldURL.absoluteString),
+                    HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        precondition(requested == [api, previousAPI])
+        precondition(transition == .available(version: "2.10.0", page: oldNotes, download: oldURL))
         let equal = try await check(release(tag: "v2.0.0"), installed: "2.0")
         let newerInstalled = try await check(release(tag: "v2.9.5"), installed: "3.0.0")
         precondition(equal == .current && newerInstalled == .current)
@@ -61,9 +80,10 @@ struct UpdateTests {
 
         let notesOnly = ReleaseFeed.Result.available(version: "2.10.0", page: notes, download: nil)
         for untrusted in [
-            "http://github.com/Serge-sudo/EdgeKeys/releases/download/v2.10.0/\(archive)",
-            "https://github.com.example.org/Serge-sudo/EdgeKeys/releases/download/v2.10.0/\(archive)",
-            "https://github.com/other/EdgeKeys/releases/download/v2.10.0/\(archive)",
+            oldURL.absoluteString,
+            "http://github.com/Serge-sudo/GlideRow/releases/download/v2.10.0/\(archive)",
+            "https://github.com.example.org/Serge-sudo/GlideRow/releases/download/v2.10.0/\(archive)",
+            "https://github.com/other/GlideRow/releases/download/v2.10.0/\(archive)",
             "\(page)/download/v2.9.0/\(archive)", "\(download)?extra=1", "file:///tmp/\(archive)"
         ] {
             let r = try await check(release(url: untrusted))

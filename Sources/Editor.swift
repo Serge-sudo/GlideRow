@@ -90,11 +90,11 @@ struct LayoutEditor: View {
             return "Hold \(draft.options.key.instruction) and tap your trackpad to preview. Actions stay paused while this window is open."
         case .permission:
             if state.access.location != .installed { return state.moveHint }
-            if state.checkedManually { return "If EdgeKeys is already on, re-add the current copy in Settings." }
-            return "Turn on EdgeKeys in Privacy & Security → \(GestureAccess.paneName())."
+            if state.checkedManually { return "If GlideRow is already on, re-add the current copy in Settings." }
+            return "Turn on GlideRow in Privacy & Security → \(GestureAccess.paneName())."
         case .connecting: return "Access granted. Connecting the pointer filter…"
         case .unavailable: return "Built-in trackpad unavailable. Open your MacBook and retry."
-        case .disconnected: return "The pointer filter couldn’t start. Retry or reopen EdgeKeys."
+        case .disconnected: return "The pointer filter couldn’t start. Retry or reopen GlideRow."
         case .paused: return "Enable gestures to try this layout. Buttons and sliders only preview while you edit."
         }
     }

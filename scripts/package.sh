@@ -9,16 +9,20 @@ fi
 version="$(plutil -extract CFBundleShortVersionString raw Info.plist)"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Expected a three-component version." >&2; exit 1; }
 ./build.sh
-app=".build/EdgeKeys.app"
-archive="EdgeKeys-macOS-arm64.zip"
+app=".build/GlideRow.app"
+archive="GlideRow-macOS-arm64.zip"
 stage="$(mktemp -d "$PWD/.build/package.XXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 ditto -c -k --norsrc --keepParent "$app" "$stage/$archive"
 unzip -tq "$stage/$archive"
 ditto -x -k "$stage/$archive" "$stage/check"
-check="$stage/check/EdgeKeys.app"
-test -x "$check/Contents/MacOS/EdgeKeys"
-test "$(lipo -archs "$check/Contents/MacOS/EdgeKeys")" = arm64
+check="$stage/check/GlideRow.app"
+test -x "$check/Contents/MacOS/GlideRow"
+test "$(lipo -archs "$check/Contents/MacOS/GlideRow")" = arm64
+for key in CFBundleDisplayName CFBundleName CFBundleExecutable; do
+  test "$(plutil -extract "$key" raw "$check/Contents/Info.plist")" = GlideRow
+done
+# The original bundle identifier owns existing layouts and preferences.
 test "$(plutil -extract CFBundleIdentifier raw "$check/Contents/Info.plist")" = local.edgekeys.trackpad
 test "$(plutil -extract CFBundleShortVersionString raw "$check/Contents/Info.plist")" = "$version"
 cmp LICENSE "$check/Contents/Resources/LICENSE"

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-app=".build/EdgeKeys.app"
+app=".build/GlideRow.app"
 if [[ -d "$app" ]]; then
   # Outputs live under .build. Only clear our own generated app.
   rm -rf "$app"
@@ -28,7 +28,7 @@ for suite in EditorTests GestureAccessTests; do
     "Tests/$suite.swift" .build/TouchBridge.o -o ".build/$suite"
   ".build/$suite"
 done
-xcrun swiftc "${args[@]}" -O -import-objc-header Sources/TouchBridge.h Sources/*.swift .build/TouchBridge.o -o "$app/Contents/MacOS/EdgeKeys"
+xcrun swiftc "${args[@]}" -O -import-objc-header Sources/TouchBridge.h Sources/*.swift .build/TouchBridge.o -o "$app/Contents/MacOS/GlideRow"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"
 echo "Ready: $PWD/$app"

@@ -1,10 +1,11 @@
 import SwiftUI
 
 enum ReleaseFeed {
-    static let repository = "Serge-sudo/EdgeKeys"
-    static let endpoint = URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!
-    static let releases = URL(string: "https://github.com/\(repository)/releases")!
-    static let archive = "EdgeKeys-macOS-arm64.zip"
+    static let repository = "Serge-sudo/GlideRow"
+    // Only use the original GitHub path if the new repository name is not yet live.
+    private static let previousRepository = "Serge-sudo/EdgeKeys"
+    static let releases = URL(string: "https://github.com/\(previousRepository)/releases")!
+    static let archive = "GlideRow-macOS-arm64.zip"
 
     enum Result: Equatable {
         case current
@@ -44,13 +45,27 @@ enum ReleaseFeed {
 
     static func check(installed: String,
                       fetch: (URLRequest) async throws -> (Data, URLResponse)) async throws -> Result {
+        if let result = try await lookup(repository, installed: installed, fetch: fetch) {
+            return result
+        }
+        guard let result = try await lookup(previousRepository, installed: installed, fetch: fetch) else {
+            throw Failure.unavailable
+        }
+        return result
+    }
+
+    private static func lookup(_ name: String, installed: String,
+                               fetch: (URLRequest) async throws -> (Data, URLResponse)) async throws -> Result? {
+        let endpoint = URL(string: "https://api.github.com/repos/\(name)/releases/latest")!
+        let releases = URL(string: "https://github.com/\(name)/releases")!
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 12)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("EdgeKeys", forHTTPHeaderField: "User-Agent")
+        request.setValue("GlideRow", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await fetch(request)
         guard let http = response as? HTTPURLResponse, http.url == endpoint else { throw Failure.invalid }
         switch http.statusCode {
         case 200: break
+        case 404: return nil
         case 403, 429: throw Failure.rateLimit
         default: throw Failure.unavailable
         }
@@ -94,12 +109,12 @@ final class UpdateChecker: ObservableObject {
                 let result = try await ReleaseFeed.check(installed: version) { try await session.data(for: $0) }
                 switch result {
                 case .current:
-                    present("EdgeKeys is up to date", "You’re using EdgeKeys \(version).")
+                    present("GlideRow is up to date", "You’re using GlideRow \(version).")
                 case .available(let latest, let page, let url):
                     let details = url == nil
                         ? "The Mac download is unavailable. Check the release page for details."
-                        : "After downloading, unzip the archive, quit EdgeKeys, replace the old app, then reopen it. Your layout stays saved. macOS may ask for Accessibility access again."
-                    present("EdgeKeys \(latest) is available", "Installed version \(version)\n\n\(details)",
+                        : "After downloading, unzip the archive, quit GlideRow, replace the old app, then reopen it. Your layout stays saved. macOS may ask for Accessibility access again."
+                    present("GlideRow \(latest) is available", "Installed version \(version)\n\n\(details)",
                             page: page, download: url)
                 }
             } catch {
