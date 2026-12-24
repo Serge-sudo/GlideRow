@@ -28,15 +28,16 @@ struct LayoutEditor: View {
                     Divider()
                     HStack(alignment: .top, spacing: 9) {
                         Image(systemName: "info.circle").foregroundStyle(.secondary)
-                        Text(state.status == .ready
-                            ? "Hold \(draft.options.key.instruction) and tap your trackpad to preview. Actions stay paused while this window is open."
-                            : "Enable gestures to try this layout. Buttons and sliders only preview while you edit.")
-                            .font(.system(size: 12.5)).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if state.status != .ready {
-                            Button(state.status == .permission ? "Open Settings" : "Enable") {
-                                state.enable(prompt: true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(previewHint)
+                                .font(.system(size: 12.5)).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if state.status == .permission && state.access.location != .temporary {
+                                Button("Open Settings") { state.openSettings() }.buttonStyle(.link)
                             }
+                        }
+                        if state.status != .ready {
+                            Button(state.gestureButtonTitle) { state.performGestureButton() }
                         }
                     }
                     Spacer(minLength: 0)
@@ -81,6 +82,21 @@ struct LayoutEditor: View {
         }
         .frame(width: 830)
         .tint(.indigo)
+    }
+
+    private var previewHint: String {
+        switch state.status {
+        case .ready:
+            return "Hold \(draft.options.key.instruction) and tap your trackpad to preview. Actions stay paused while this window is open."
+        case .permission:
+            if state.access.location != .installed { return state.moveHint }
+            if state.checkedManually { return "If EdgeKeys is already on, re-add the current copy in Settings." }
+            return "Turn on EdgeKeys in Privacy & Security → \(GestureAccess.paneName())."
+        case .connecting: return "Access granted. Connecting the pointer filter…"
+        case .unavailable: return "Built-in trackpad unavailable. Open your MacBook and retry."
+        case .disconnected: return "The pointer filter couldn’t start. Retry or reopen EdgeKeys."
+        case .paused: return "Enable gestures to try this layout. Buttons and sliders only preview while you edit."
+        }
     }
 
     private func rowHeader(_ row: PadRow) -> some View {

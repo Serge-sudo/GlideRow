@@ -21,6 +21,7 @@ test -x "$check/Contents/MacOS/EdgeKeys"
 test "$(lipo -archs "$check/Contents/MacOS/EdgeKeys")" = arm64
 test "$(plutil -extract CFBundleIdentifier raw "$check/Contents/Info.plist")" = local.edgekeys.trackpad
 test "$(plutil -extract CFBundleShortVersionString raw "$check/Contents/Info.plist")" = "$version"
+cmp LICENSE "$check/Contents/Resources/LICENSE"
 codesign --verify --strict --verbose=2 "$check"
 mkdir -p dist
 mv "$stage/$archive" "dist/$archive"

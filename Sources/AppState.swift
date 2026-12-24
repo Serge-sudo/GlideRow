@@ -1,11 +1,11 @@
 import AppKit
-import ApplicationServices
 import SwiftUI
 
 final class AppState: ObservableObject {
     enum Status: String {
         case paused = "Paused"
-        case permission = "Permission needed"
+        case permission = "Waiting for access"
+        case connecting = "Connecting…"
         case ready = "Active"
         case unavailable = "Trackpad unavailable"
         case disconnected = "Reconnect required"
@@ -25,14 +25,21 @@ final class AppState: ObservableObject {
     let hud = HUD()
     private let pad = Trackpad()
     private let controls = SystemControls()
+    let access: GestureAccess
     private var permissionTimer: Timer?
     private var requested = false
+    private var suspended = false
+    private var prompted = false
+    private var permissionChecks = 0
+    private var tapRetries = 0
+    @Published private(set) var checkedManually = false
     private let preferences: UserDefaults
     private(set) var editor: LayoutDraft?
     private var pending: [Control: Double] = [:]
     private var scheduled: DispatchWorkItem?
 
-    init(preferences: UserDefaults = .standard) {
+    init(preferences: UserDefaults = .standard, access: GestureAccess = GestureAccess()) {
+        self.access = access
         self.preferences = preferences
         let data = preferences.data(forKey: "options")
         if let data, let saved = try? JSONDecoder().decode(Options.self, from: data) {
@@ -70,51 +77,123 @@ final class AppState: ObservableObject {
         levels[.volume] = controls.level(.volume)
         levels[.brightness] = controls.level(.brightness)
         muted = controls.isMuted()
-        if status == .ready && !AXIsProcessTrusted() { stop(); status = .permission }
-        if requested && status == .permission && AXIsProcessTrusted() { enable() }
+        recheckAccess()
     }
 
-    func enable(prompt: Bool = false) {
+    func restore() {
+        guard preferences.bool(forKey: "enabled") else { return }
         requested = true
-        permissionTimer?.invalidate()
-        guard AXIsProcessTrusted() else {
-            status = .permission
-            guard prompt else { return }
-            let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
-            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-                NSWorkspace.shared.open(url)
+        connect()
+    }
+
+    // Only a deliberate Enable click can request the system dialog. An explicit
+    // Settings visit is separate, so we never put two prompts on top of one another.
+    func enable() {
+        guard !suspended, status != .ready else { return }
+        let firstAttempt = status == .paused
+        requested = true
+        preferences.set(true, forKey: "enabled")
+        tapRetries = 0
+        checkedManually = false
+        connect()
+        if firstAttempt && status == .permission && !prompted && access.location == .installed {
+            prompted = true
+            access.request()
+        }
+    }
+
+    func openSettings() {
+        recheckAccess()
+        if status == .permission { access.openSettings() }
+    }
+
+    func recheckAccess(manual: Bool = false) {
+        guard requested, !suspended else { return }
+        switch status {
+        case .permission:
+            connect()
+            if manual && status == .permission { checkedManually = true }
+        case .ready:
+            if !access.isTrusted() {
+                disconnect()
+                waitForAccess()
             }
-            let deadline = Date().addingTimeInterval(120)
-            permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.2, repeats: true) { [weak self] timer in
-                guard let self, Date() < deadline else { timer.invalidate(); return }
-                if AXIsProcessTrusted() { self.enable() }
-            }
+        default: break
+        }
+    }
+
+    private func connect() {
+        guard requested, !suspended else { return }
+        cancelCheck()
+        guard access.isTrusted() else {
+            waitForAccess()
             return
         }
+        checkedManually = false
+        permissionChecks = 0
         do {
-            try pad.start()
+            try access.start(pad)
+            tapRetries = 0
             status = .ready
-            preferences.set(true, forKey: "enabled")
-            refresh()
         } catch Trackpad.Failure.device {
             status = .unavailable
         } catch {
-            status = .disconnected
+            // Trust can become visible before the WindowServer accepts an event tap.
+            // A filter failure after approval must not trigger another privacy dialog.
+            if !access.isTrusted() {
+                waitForAccess()
+            } else if tapRetries < 3 {
+                tapRetries += 1
+                status = .connecting
+                scheduleCheck(after: 0.5 * Double(tapRetries))
+            } else {
+                status = .disconnected
+            }
         }
+    }
+
+    private func waitForAccess() {
+        if status != .permission { status = .permission }
+        tapRetries = 0
+        // Keep watching slow grants while the user is in Settings. Back off
+        // after the first half minute, and stop completely on pause or sleep.
+        permissionChecks += 1
+        scheduleCheck(after: permissionChecks <= 30 ? 1 : 5)
+    }
+
+    private func cancelCheck() {
+        permissionTimer?.invalidate()
+        permissionTimer = nil
+    }
+
+    private func scheduleCheck(after delay: TimeInterval) {
+        cancelCheck()
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            self?.connect()
+        }
+        timer.tolerance = delay / 5
+        permissionTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
     }
 
     func pause() {
         requested = false
-        stop()
+        disconnect()
         status = .paused
+        permissionChecks = 0
+        checkedManually = false
         preferences.set(false, forKey: "enabled")
     }
 
     func stop() {
-        permissionTimer?.invalidate()
+        suspended = true
+        disconnect()
+    }
+
+    private func disconnect() {
+        cancelCheck()
         cancelPending()
-        pad.stop()
+        access.stop(pad)
     }
 
     private func cancelPending() {
@@ -125,9 +204,11 @@ final class AppState: ObservableObject {
     }
 
     func wake() {
-        guard requested, status != .permission else { return }
-        stop()
-        enable()
+        suspended = false
+        guard requested else { return }
+        disconnect()
+        tapRetries = 0
+        connect()
     }
 
     func receive(_ event: PadEvent) {

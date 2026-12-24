@@ -13,12 +13,13 @@ From the project directory on an Apple silicon Mac with Xcode Command Line Tools
 | UpdateTests | Version comparisons, expected release URLs, missing assets, rate limits and offline errors using local fixtures |
 | BridgeTests | Decoding synthetic contacts, including lift and invalid samples |
 | EditorTests | Editing, preview, save, cancel, and preference migration |
+| GestureAccessTests | Previously granted access, delayed approval, recovery without prompting, app location, revoked permissions, sleep and bounded connection retries |
 
 Run `.build/bridge-tests --probe` on a MacBook to check for the built-in device without starting a touch stream. This optional hardware probe is excluded from CI.
 
 ## Check on a MacBook
 
-1. Quit any running copy. Launch the build and check the menu bar panel, version, and Accessibility permission flow.
+1. Quit any running copy and open the installed app in Applications. Click **Enable** once. Verify that EdgeKeys never opens a second Settings window on its own. Grant access, check that **Active** appears, and confirm that **Check Again** never prompts. Try returning to the app after a long delay and after sleep. Verify **Pause** cancels any pending connection.
 2. Enable gestures. Hold Command before touching the trackpad. Test both sliders, top and bottom taps, drag cancellation, normal center pointing, and release of Command.
 3. Swap sides and try two-finger Command-scroll. Check that ordinary scrolling works after releasing Command.
 4. In the editor, preview a harmless shortcut, verify that it does nothing during preview, then save and try it in a suitable app. Check Cancel, Pause, and Quit.

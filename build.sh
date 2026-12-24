@@ -19,10 +19,15 @@ xcrun clang -fobjc-arc -fblocks -framework Foundation Tests/BridgeTests.m -o .bu
 xcrun swiftc "${args[@]}" Tools/Icon.swift -o .build/icon
 .build/icon .build/AppIcon.iconset "$app/Contents/Resources/AppIcon.icns"
 cp Info.plist "$app/Contents/Info.plist"
+cp LICENSE "$app/Contents/Resources/LICENSE"
 plutil -lint "$app/Contents/Info.plist"
 xcrun clang -fobjc-arc -fblocks -O2 -Wall -mmacosx-version-min=14.0 -c Sources/TouchBridge.m -o .build/TouchBridge.o
-xcrun swiftc "${args[@]}" -import-objc-header Sources/TouchBridge.h Sources/{AppState,Buttons,Controls,Gestures,LayoutDraft,Shortcut,Trackpad}.swift Tests/EditorTests.swift .build/TouchBridge.o -o .build/editor-tests
-.build/editor-tests
+state_sources=(Sources/{AppState,Buttons,Controls,GestureAccess,Gestures,LayoutDraft,Shortcut,Trackpad}.swift)
+for suite in EditorTests GestureAccessTests; do
+  xcrun swiftc "${args[@]}" -import-objc-header Sources/TouchBridge.h "${state_sources[@]}" \
+    "Tests/$suite.swift" .build/TouchBridge.o -o ".build/$suite"
+  ".build/$suite"
+done
 xcrun swiftc "${args[@]}" -O -import-objc-header Sources/TouchBridge.h Sources/*.swift .build/TouchBridge.o -o "$app/Contents/MacOS/EdgeKeys"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict --verbose=2 "$app"

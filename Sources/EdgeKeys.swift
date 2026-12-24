@@ -35,8 +35,12 @@ final class EdgeKeys: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let notifications = NSWorkspace.shared.notificationCenter
         notifications.addObserver(self, selector: #selector(wake), name: NSWorkspace.didWakeNotification, object: nil)
         notifications.addObserver(self, selector: #selector(sleep), name: NSWorkspace.willSleepNotification, object: nil)
-        if UserDefaults.standard.bool(forKey: "enabled") { state.enable() }
+        state.restore()
         if state.status != .ready { DispatchQueue.main.async { self.show() } }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        state.recheckAccess()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

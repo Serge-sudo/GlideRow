@@ -6,23 +6,24 @@ struct PadPanel: View {
     var openEditor: (UUID?, PadRow?) -> Void
 
     private var active: Bool { state.status == .ready }
-    private var statusText: String {
-        switch state.status {
-        case .ready: return "Pause"
-        case .paused: return "Enable"
-        case .permission: return "Open Settings"
-        case .unavailable, .disconnected: return "Retry"
-        }
-    }
     private var help: String? {
         switch state.status {
-        case .paused, .permission:
-            return "Enable gestures to use your layout across apps. EdgeKeys needs Accessibility access to send shortcuts and keep the pointer still."
+        case .paused:
+            if state.access.location != .installed { return state.moveHint }
+            return "Enable gestures to use your buttons and sliders across apps. You can edit your layout while paused."
+        case .permission:
+            if state.access.location != .installed { return state.moveHint }
+            if state.checkedManually {
+                return "Still waiting. If EdgeKeys is already on, remove its old entry and use + to add the copy shown in Finder. Then reopen EdgeKeys."
+            }
+            return "Turn on EdgeKeys in Privacy & Security → \(GestureAccess.paneName()). EdgeKeys checks again automatically."
+        case .connecting: return "Access granted. Connecting the pointer filter…"
         case .unavailable: return "The built-in trackpad could not be opened. Check that your MacBook is awake and its lid is open."
-        case .disconnected: return "Check access in Privacy & Security, then retry or reopen EdgeKeys."
+        case .disconnected: return "Access was granted, but the pointer filter didn’t start. Try again, or quit and reopen EdgeKeys."
         case .ready: return nil
         }
     }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
@@ -39,14 +40,30 @@ struct PadPanel: View {
                     }
                 }
                 Spacer()
-                Button(statusText) {
-                    if active { state.pause() } else { state.enable(prompt: true) }
-                }
-                .buttonStyle(.borderedProminent).tint(active ? .secondary : .indigo)
-                .controlSize(.large)
+                Button(state.gestureButtonTitle) { state.performGestureButton() }
+                    .buttonStyle(.borderedProminent).tint(active ? .secondary : .indigo)
+                    .foregroundStyle(.white)
+                    .controlSize(.large)
             }
             if let help {
                 Text(help).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if state.status == .permission || (state.status == .paused && state.access.location != .installed) {
+                HStack(spacing: 16) {
+                    if state.status == .permission && state.access.location != .temporary {
+                        Button("Open Settings") { state.openSettings() }
+                    }
+                    Button(state.access.location == .temporary ? "Show Downloads" : "Show in Finder") {
+                        state.revealCopy()
+                    }
+                    .help(Bundle.main.bundleURL.path)
+                    if state.status == .permission {
+                        Spacer()
+                        Button("Pause") { state.pause() }
+                    }
+                }
+                .buttonStyle(.link)
+                .font(.callout)
             }
             PadDiagram(options: state.options, levels: state.levels, muted: state.muted) { row, button in
                 openEditor(button?.id, button == nil ? row : nil)
